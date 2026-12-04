@@ -16207,12 +16207,20 @@ impl Batch {
         if self.refreshes.is_empty() {
             return;
         }
-        let mut later = std::mem::take(&mut self.later);
-        later.extend(self.refreshes.extract_if(.., |(shadow, _, _)| {
+        let touches_write = |(shadow, _, _): &(std::sync::Arc<crate::shadow::Shadow>, usize, usize)| {
             let (start, bytes) = shadow.span();
             let start = start as usize;
-            !written_over(start, start.saturating_add(bytes as usize), dst, end, aliases)
-        }));
+            written_over(start, start.saturating_add(bytes as usize), dst, end, aliases)
+        };
+        // Scoped writes often miss every queued refresh. Keep the queue and its
+        // index intact in that case; the caller still invalidates cached spans.
+        let Some(first_touch) = self.refreshes.iter().position(&touches_write) else {
+            SCOPED[2].fetch_add(self.refreshes.len() as u64, Ordering::Relaxed);
+            return;
+        };
+        let mut later = std::mem::take(&mut self.later);
+        later.extend(self.refreshes.drain(..first_touch));
+        later.extend(self.refreshes.extract_if(1.., |refresh| !touches_write(refresh)));
         SCOPED[1].fetch_add(self.refreshes.len() as u64, Ordering::Relaxed);
         SCOPED[2].fetch_add(later.len() as u64, Ordering::Relaxed);
         self.flush_refreshes();
