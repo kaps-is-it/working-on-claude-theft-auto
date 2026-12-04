@@ -1,6 +1,6 @@
 # Working on Claude Theft Auto
 
-I wanted to see if I could get GTA VI running a little better on my laptop. I started with an install from FitGirl Repacks that came with Americas Launcher, then tried Darner, the compatibility layer that runs the Xbox build on Windows. I started with something that already ran and worked on how smoothly it played.
+Honestly, I got GTA VI running on my laptop with the help of this claude-theft-auto repo by fitgirlrepacks(which was a suprise), but at 14–17 FPS on an NVIDIA RTX 5060 Laptop GPU - that too lags comings down to 2-4 fps at many points, it was barely playable. So here I just started with a FitGirl Repack that came with Americas Launcher and tried Darner, the compatibility layer that runs the Xbox build on Windows. Since the game already ran, I wanted to see how much smoother I could make it, and well I DID MADE IT RUN SMOOTHER.
 
 The part I kept coming back to was the opening boat mission where you follow the plane. At first the game would stall or parts of the scene would appear late. Getting through that mission smoothly was a better test for me than chasing the highest FPS number in a cutscene.
 
