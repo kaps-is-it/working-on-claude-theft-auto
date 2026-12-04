@@ -4,19 +4,19 @@ Honestly, I got GTA VI running on my laptop with the help of this claude-theft-a
 
 The part I kept coming back to was the opening boat mission where you follow the plane. At first the game would stall or parts of the scene would appear late. Getting through that mission smoothly was a better test for me than chasing the highest FPS number in a cutscene.
 
-## What I changed
+## What I changed in Darner
 
-- I settled on Series S mode with a 720p render resolution, DLSS Quality, Half textures, and frame generation off. That combination worked best in my testing on an RTX 5060 Laptop GPU.
-- I used Darner's existing shader and pipeline warm-up to prepare the graphics work the game would otherwise stop to do mid-scene. In one repeat of the opening, the worst frame in the same eight-second stretch went from about 1.1 seconds to about 0.2 seconds.
-- I changed the graphics command code to skip rebuilding its pending-copy queue when a memory write doesn't touch anything in it. That saves a little work without changing which copies are needed. The old and new queue code agreed in 40 standalone checks.
+I made a small change in the part of Darner that prepares graphics commands. Darner keeps a list of data it may need to copy to the GPU. When the game wrote to memory, Darner would sometimes take that list apart and rebuild it even if the write touched none of the data on it. My patch leaves the list alone in that case. When a write does touch a pending copy, Darner still processes the affected copies in the same order. I checked both versions against 40 standalone cases. [See the code change](crates/darner-gpu/src/host.rs#L16194)
 
-I also tried a newer Darner build, 2× frame generation, and a lower-resolution texture-streaming experiment. On my laptop those gave me either worse visuals or no clear improvement. This repo starts from the older Darner release I had better results with.
+I also used Darner's built-in warm-up to prepare the graphics pipelines ahead of time. With the earlier 720p build, I logged two roughly one-second freezes while Darner was building those pipelines during the opening. After warming the cache and replaying the same stretch, the worst frame in that eight-second window went from about 1.1 seconds to about 0.2 seconds. That was a separate test from the code patch.
+
+For the patched run, I used both the code change and a warmed cache. I stayed with Series S mode, 720p, DLSS Quality, Half textures, and frame generation off. I also tried a newer Darner build, 2× frame generation, and a lower-resolution texture-streaming experiment. On my laptop, those gave me either worse visuals or no clear improvement.
 
 ## How it played
 
-The patched build felt a lot better to me in the boat-and-plane mission. In the roughly 44 seconds I could identify in the log, the game hovered around 25 FPS, with samples between 22 and 30. Of 1,395 frames, one took longer than 100 ms. The scene felt much smoother even though the FPS counter was still mostly in the 20s.
+With the patch and warmed cache together, I could actually play the boat-and-plane mission without the big freezes I was used to. In the roughly 44 seconds I could identify in the log, frame-rate samples ranged from 22 to 30 FPS and hovered around 25. Only one of 1,395 frames took longer than 100 ms, and Darner logged no waits to build a pipeline in that stretch.
 
-The run had both the code change and the warmed pipeline cache, so I can't give either one all the credit. Free roaming still has slower stretches and missing scenery. I tested on one laptop, and this is still a work in progress.
+I could see the people on the boat, the shoreline, and the distant bridge in the parts I checked. Free roaming still had slow stretches and missing scenery. The queue patch saves some CPU work, and the warm-up helped with the freezes I could reproduce. I didn't measure how much the patch alone changed FPS or which scenery loaded.
 
 ## Build and try it
 
